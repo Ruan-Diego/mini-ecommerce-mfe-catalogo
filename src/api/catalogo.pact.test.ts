@@ -80,6 +80,24 @@ describe('contrato mfe-catalogo → catalogo-service', () => {
     });
   });
 
+  it('"Só disponíveis" traz só os produtos com saldo', async () => {
+    provider
+      .given('na categoria esferas, a esfera-chrome tem saldo no estoque e a esfera-opala não')
+      .uponReceiving('uma busca só de produtos disponíveis')
+      .withRequest({ method: 'GET', path: '/produtos', query: { disponivel: 'true' }, headers: { Accept: 'application/json' } })
+      .willRespondWith({
+        status: 200,
+        headers: { 'Content-Type': JSON_UTF8 },
+        body: { itens: [{ ...produto, slug: 'esfera-chrome' }], pagina: integer(0), tamanho: integer(24), total: 1, totalPaginas: 1 },
+      });
+
+    await provider.executeTest(async (mock) => {
+      apontarPara(mock.url);
+      const pagina = await buscarProdutos({ disponivel: true });
+      expect(pagina.itens.map((p) => p.slug)).toEqual(['esfera-chrome']);
+    });
+  });
+
   it('obtém o produto pelo slug', async () => {
     provider
       .given('existe o produto ativo esfera-chrome')

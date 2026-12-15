@@ -1,14 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Chip, Input } from '@ruan-diego/mini-design-system';
-import { buscarProdutos, listarCategorias } from '../api/catalogo';
-import { useRecurso } from '../api/useRecurso';
+import { buscarProdutos, listarCategorias, type Categoria } from '../api/catalogo';
+import { useRecurso, type EstadoRecurso } from '../api/useRecurso';
 import { ProdutoCard } from '../components/ProdutoCard';
-import { lerFiltros, ordens, paraApi, paraParams, type FiltrosUrl } from './filtros';
+import { useSelosDeEstoque } from '../components/selosDeEstoque';
+import { filtrosAtivos, lerFiltros, ordens, paraApi, paraParams, SEM_FILTROS, type FiltrosUrl } from './filtros';
 import './listagem.css';
 
-function Painel({ filtros, aplicar }: { filtros: FiltrosUrl; aplicar: (novos: Partial<FiltrosUrl>) => void }) {
-  const categorias = useRecurso((s) => listarCategorias(s));
+interface PropsPainel {
+  filtros: FiltrosUrl;
+  categorias: EstadoRecurso<Categoria[]>;
+  aplicar: (novos: Partial<FiltrosUrl>) => void;
+}
+
+function Painel({ filtros, categorias, aplicar }: PropsPainel) {
   // Os campos de preço só aplicam no submit: cada tecla não pode virar uma entrada no histórico.
   const [min, setMin] = useState(filtros.precoMin);
   const [max, setMax] = useState(filtros.precoMax);
@@ -20,6 +26,12 @@ function Painel({ filtros, aplicar }: { filtros: FiltrosUrl; aplicar: (novos: Pa
 
   return (
     <div className="lista-painel-conteudo">
+      <div className="lista-painel-topo">
+        <h2 className="h4">Filtros</h2>
+        <Button variante="ghost" pequeno onClick={() => aplicar(SEM_FILTROS)}>
+          Limpar
+        </Button>
+      </div>
       <fieldset className="lista-grupo">
         <legend className="eyebrow">Categoria</legend>
         <div className="lista-chips">
@@ -36,7 +48,7 @@ function Painel({ filtros, aplicar }: { filtros: FiltrosUrl; aplicar: (novos: Pa
         {categorias.situacao === 'erro' && <p className="muted">Não consegui carregar as categorias.</p>}
       </fieldset>
       <form className="lista-grupo" onSubmit={enviarPreco} aria-label="Faixa de preço">
-        <span className="eyebrow">Preço (R$)</span>
+        <span className="eyebrow">Faixa de preço (R$)</span>
         <div className="lista-preco">
           <Input label="Mínimo" type="number" min="0" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />
           <Input label="Máximo" type="number" min="0" inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} />
@@ -57,6 +69,7 @@ export function Listagem() {
   const [params, setParams] = useSearchParams();
   const [painelAberto, setPainelAberto] = useState(false);
   const filtros = lerFiltros(params);
+  const categorias = useRecurso((s) => listarCategorias(s));
   const chave = params.toString();
   const resultado = useRecurso((s) => buscarProdutos(paraApi(lerFiltros(new URLSearchParams(chave))), s), [chave]);
 
@@ -68,6 +81,8 @@ export function Listagem() {
   }
 
   const dados = resultado.situacao === 'pronto' ? resultado.dados : null;
+  const seloDeEstoque = useSelosDeEstoque(dados?.itens ?? []);
+  const ativos = filtrosAtivos(filtros, categorias.situacao === 'pronto' ? categorias.dados : []);
 
   return (
     <section className="wrap lista" aria-labelledby="lista-titulo">
@@ -108,13 +123,24 @@ export function Listagem() {
       <div className="lista-corpo">
         {/* Desktop: coluna lateral. Mobile: painel inferior que abre pelo botão "Filtros". */}
         <aside id="lista-painel" className={`lista-painel${painelAberto ? ' aberto' : ''}`} aria-label="Filtros">
-          <Painel key={`${filtros.precoMin}|${filtros.precoMax}`} filtros={filtros} aplicar={aplicar} />
+          <Painel key={`${filtros.precoMin}|${filtros.precoMax}`} filtros={filtros} categorias={categorias} aplicar={aplicar} />
           <Button className="lista-fechar-filtros" onClick={() => setPainelAberto(false)}>
             Ver resultados
           </Button>
         </aside>
 
         <div>
+          {ativos.length > 0 && (
+            <ul className="lista-ativos" aria-label="Filtros ativos">
+              {ativos.map(({ rotulo, remover }) => (
+                <li key={rotulo}>
+                  <button type="button" className="chip on" aria-label={`Remover filtro ${rotulo}`} onClick={() => aplicar(remover)}>
+                    {rotulo} <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {resultado.situacao === 'carregando' && (
             <ul className="lista-grade" aria-busy="true" aria-label="Carregando">
               {Array.from({ length: 8 }, (_, i) => (
@@ -143,7 +169,7 @@ export function Listagem() {
               <ul className="lista-grade">
                 {dados.itens.map((p) => (
                   <li key={p.id}>
-                    <ProdutoCard produto={p} />
+                    <ProdutoCard produto={p} selo={seloDeEstoque(p)} />
                   </li>
                 ))}
               </ul>
