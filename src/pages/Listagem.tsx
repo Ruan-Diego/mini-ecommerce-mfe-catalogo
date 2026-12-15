@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Chip, Input } from '@ruan-diego/mini-design-system';
 import { buscarProdutos, listarCategorias, type Categoria } from '../api/catalogo';
 import { useRecurso, type EstadoRecurso } from '../api/useRecurso';
@@ -86,13 +86,23 @@ export function Listagem() {
 
   return (
     <section className="wrap lista" aria-labelledby="lista-titulo">
+      <nav className="eyebrow trilha" aria-label="Você está em">
+        <Link to="/">Home</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{filtros.busca ? 'Busca' : 'Produtos'}</span>
+      </nav>
       <header className="lista-topo">
         <div>
-          <span className="eyebrow">Catálogo</span>
-          <h1 className="h2" id="lista-titulo">
-            {filtros.busca ? `Resultados para “${filtros.busca}”` : 'Todos os produtos'}
+          <h1 className="h2 lista-titulo" id="lista-titulo">
+            {filtros.busca ? (
+              <>
+                Resultados para <span className="ac">“{filtros.busca}”</span>
+              </>
+            ) : (
+              'Todos os produtos'
+            )}
           </h1>
-          <p className="muted" aria-live="polite">
+          <p className="muted mono" aria-live="polite">
             {dados ? `${dados.total} ${dados.total === 1 ? 'produto' : 'produtos'}` : ' '}
           </p>
         </div>
@@ -158,7 +168,10 @@ export function Listagem() {
           )}
           {dados && dados.itens.length === 0 && (
             <div className="lista-aviso">
-              <p>Nenhum produto encontrado com esses filtros.</p>
+              <div>
+                <p className="h3">{filtros.busca ? `Nada encontrado para “${filtros.busca}”` : 'Nenhum produto com esses filtros'}</p>
+                <p className="muted">Tente outro termo ou limpe os filtros aplicados.</p>
+              </div>
               <Button variante="secundario" pequeno onClick={() => setParams(new URLSearchParams())}>
                 Limpar filtros
               </Button>

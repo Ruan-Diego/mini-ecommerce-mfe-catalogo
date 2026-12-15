@@ -1,23 +1,29 @@
 import { useState } from 'react';
 import { useAdicionarAoCarrinho } from '../barramento';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Pill, ProductObject, QuantityStepper } from '@ruan-diego/mini-design-system';
-import { obterProduto, type Produto as ProdutoApi } from '../api/catalogo';
+import { Button, Pill, QuantityStepper } from '@ruan-diego/mini-design-system';
+import { buscarProdutos, listarCategorias, obterProduto, type Categoria, type Produto as ProdutoApi } from '../api/catalogo';
 import { consultarDisponibilidade } from '../api/estoque';
 import { useRecurso } from '../api/useRecurso';
+import { FotoDoProduto } from '../components/FotoDoProduto';
 import { SimuladorFrete } from '../components/SimuladorFrete';
-import { formatarPreco } from '../components/ProdutoCard';
+import { formatarPreco, ProdutoCard } from '../components/ProdutoCard';
+import { useSelosDeEstoque } from '../components/selosDeEstoque';
+import './listagem.css';
 import './produto.css';
 
 const MAX_QUANTIDADE = 10;
+/** Parcelas sem juros que o checkout oferece. */
+const PARCELAS = 3;
 
 function Galeria({ produto }: { produto: ProdutoApi }) {
   const [indice, setIndice] = useState(0);
   const atual = produto.imagens[indice];
   return (
     <div className="prod-galeria">
-      <div className="pimg prod-foto">
-        {atual ? <img src={atual.url} alt={atual.textoAlternativo} className="produto-card-img" /> : <ProductObject forma="esfera" material="chrome" rotulo={produto.nome} />}
+      <div className="pimg dots prod-foto">
+        {!atual && <div className="orbit prod-orbita" />}
+        <FotoDoProduto key={atual?.url} produto={produto} imagem={atual} />
       </div>
       {produto.imagens.length > 1 && (
         <ul className="prod-miniaturas" aria-label="Imagens do produto">
@@ -63,14 +69,27 @@ export function Compra({ produto, disponivel, unidades, verificando = false, est
     selo = <Pill tom="aviso">{unidades === 1 ? 'Última unidade' : `Últimas ${unidades} unidades`}</Pill>;
   }
 
+  const escolhida = Math.min(quantidade, maximo);
   return (
     <div className="prod-compra">
-      <p className="price prod-preco">{formatarPreco(produto.preco)}</p>
+      <div>
+        <p className="price prod-preco">{formatarPreco(produto.preco)}</p>
+        <p className="muted prod-parcelas">
+          ou {PARCELAS}× de {formatarPreco(produto.preco / PARCELAS)} sem juros
+        </p>
+      </div>
       {selo}
-      <QuantityStepper valor={Math.min(quantidade, maximo)} aoMudar={setQuantidade} min={1} max={maximo} rotulo={`Quantidade de ${produto.nome}`} />
-      <Button variante="primario" bloco disabled={!podeComprar} onClick={() => adicionar(produto.id, Math.min(quantidade, maximo))}>
-        {verificando ? 'Verificando estoque…' : disponivel ? 'Adicionar ao carrinho' : 'Produto esgotado'}
-      </Button>
+      <div className="prod-compra-linha">
+        <QuantityStepper valor={escolhida} aoMudar={setQuantidade} min={1} max={maximo} rotulo={`Quantidade de ${produto.nome}`} />
+        <Button variante="primario" disabled={!podeComprar} onClick={() => adicionar(produto.id, escolhida)}>
+          {verificando ? 'Verificando estoque…' : disponivel ? 'Adicionar ao carrinho' : 'Produto esgotado'}
+        </Button>
+      </div>
+      {podeComprar && escolhida === MAX_QUANTIDADE && (
+        <p className="prod-limite" role="status">
+          Máximo de {MAX_QUANTIDADE} unidades por pedido.
+        </p>
+      )}
     </div>
   );
 }
@@ -89,9 +108,32 @@ function CompraComEstoque({ produto }: { produto: ProdutoApi }) {
   return <Compra produto={produto} disponivel={emEstoque} unidades={disponivel} estoqueBaixo={estoqueBaixo} />;
 }
 
+/** Até 4 produtos da mesma categoria. É complemento da página: se a busca falhar ou não houver outro, a seção some. */
+function DaMesmaCategoria({ produto, categoria }: { produto: ProdutoApi; categoria: Categoria }) {
+  const busca = useRecurso((s) => buscarProdutos({ categoria: categoria.slug, tamanho: 5 }, s), [categoria.slug]);
+  const outros = busca.situacao === 'pronto' ? busca.dados.itens.filter((p) => p.id !== produto.id).slice(0, 4) : [];
+  const seloDeEstoque = useSelosDeEstoque(outros);
+  if (outros.length === 0) return null;
+  return (
+    <section className="prod-relacionados" aria-labelledby="prod-relacionados">
+      <h2 className="h2" id="prod-relacionados">
+        Da mesma categoria
+      </h2>
+      <ul className="pgrid">
+        {outros.map((p) => (
+          <li key={p.id}>
+            <ProdutoCard produto={p} selo={seloDeEstoque(p)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Produto() {
   const { slug = '' } = useParams();
   const estado = useRecurso((s) => obterProduto(slug, s), [slug]);
+  const categorias = useRecurso((s) => listarCategorias(s));
 
   if (estado.situacao === 'carregando') {
     return <div className="wrap prod" aria-busy="true" aria-label="Carregando produto"><div className="prod-skeleton" /></div>;
@@ -122,21 +164,31 @@ export function Produto() {
   }
 
   const produto = estado.dados;
+  const categoria = categorias.situacao === 'pronto' ? categorias.dados.find((c) => c.id === produto.categoriaId) : undefined;
   return (
     <article className="wrap prod">
-      <nav aria-label="Você está em" className="prod-trilha">
-        <Link to="/produtos">Produtos</Link> / <span aria-current="page">{produto.nome}</span>
+      <nav aria-label="Você está em" className="eyebrow trilha">
+        <Link to="/">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link to={categoria ? `/produtos?categoria=${encodeURIComponent(categoria.slug)}` : '/produtos'}>{categoria?.nome ?? 'Produtos'}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{produto.nome}</span>
       </nav>
       <div className="prod-grade">
-        <Galeria produto={produto} />
+        {/* `key`: ir de um produto a outro da mesma categoria reaproveita a tela, e foto e quantidade voltam ao início. */}
+        <Galeria key={`foto-${produto.id}`} produto={produto} />
         <div className="prod-info">
-          <span className="eyebrow">SKU {produto.sku}</span>
-          <h1 className="h2">{produto.nome}</h1>
-          <p className="muted prod-descricao">{produto.descricao}</p>
-          <CompraComEstoque produto={produto} />
+          <h1 className="h2 prod-nome">{produto.nome}</h1>
+          <span className="mono muted prod-sku">SKU {produto.sku}</span>
+          <CompraComEstoque key={produto.id} produto={produto} />
           <SimuladorFrete />
+          <div className="prod-descricao">
+            <h2 className="eyebrow">Descrição</h2>
+            <p className="muted">{produto.descricao}</p>
+          </div>
         </div>
       </div>
+      {categoria && <DaMesmaCategoria produto={produto} categoria={categoria} />}
     </article>
   );
 }

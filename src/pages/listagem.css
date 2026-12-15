@@ -1,4 +1,9 @@
 .lista{padding-top:var(--sp-6);padding-bottom:var(--sp-7)}
+.trilha{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:var(--sp-4)}
+.trilha a{color:var(--mu);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--alvo)}
+.trilha a:hover{color:var(--tx)}
+.trilha [aria-current]{color:var(--tx)}
+.lista-titulo{font-size:clamp(36px,5vw,64px)}
 .lista-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:var(--sp-5)}
 .lista-topo p{margin:var(--sp-2) 0 0}
 .lista-controles{display:flex;align-items:flex-end;gap:var(--sp-3)}
@@ -10,6 +15,7 @@
 .lista-painel-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .lista-painel-topo h2{margin:0}
 .lista-ativos{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.lista-ativos .chip{gap:8px}
 .lista-grupo{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
 .lista-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .lista-preco{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
@@ -20,7 +26,7 @@
 .lista-skeleton{aspect-ratio:1/1.2;border-radius:var(--r-lg);background:var(--s1);animation:lista-pulso 1.2s ease-in-out infinite}
 @keyframes lista-pulso{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.lista-skeleton{animation:none}}
-.lista-aviso{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-5);border:1px solid var(--line2);border-radius:var(--r-lg)}
+.lista-aviso{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-5);border:1px solid var(--line2);border-radius:var(--r-lg)}
 .lista-aviso p{margin:0}
 .lista-paginas{display:flex;justify-content:center;align-items:center;gap:var(--sp-4);margin-top:var(--sp-6)}
 @media (max-width:860px){
