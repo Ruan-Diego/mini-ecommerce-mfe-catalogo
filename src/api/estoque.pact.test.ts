@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { MatchersV3, PactV3 } from '@pact-foundation/pact';
 import { ErroDeApi } from './catalogo';
-import { consultarDisponibilidade } from './estoque';
+import { consultarDisponibilidade, consultarSaldos } from './estoque';
 
 const { regex, uuid, integer, boolean } = MatchersV3;
 
@@ -42,6 +42,24 @@ describe('contrato mfe-catalogo → estoque-service', () => {
       vi.stubEnv('VITE_ESTOQUE_API_URL', mock.url);
       const disponibilidade = await consultarDisponibilidade(PRODUTO);
       expect(disponibilidade).toMatchObject({ produtoId: PRODUTO, disponivel: 3, emEstoque: true, estoqueBaixo: true });
+    });
+  });
+
+  it('lê o saldo de uma lista de produtos; quem não tem saldo cadastrado fica fora', async () => {
+    provider
+      .given('o produto 11111111-1111-4111-8111-111111111111 tem 3 unidades disponíveis no estoque')
+      .uponReceiving('o saldo dos produtos de uma lista')
+      .withRequest({ method: 'GET', path: '/estoque', query: { ids: `${PRODUTO},${SEM_ESTOQUE}` }, headers: { Accept: 'application/json' } })
+      .willRespondWith({
+        status: 200,
+        headers: { 'Content-Type': JSON_UTF8 },
+        body: [{ produtoId: uuid(PRODUTO), disponivel: integer(3), reservado: integer(0), emEstoque: boolean(true), estoqueBaixo: boolean(true) }],
+      });
+
+    await provider.executeTest(async (mock) => {
+      vi.stubEnv('VITE_ESTOQUE_API_URL', mock.url);
+      const saldos = await consultarSaldos([PRODUTO, SEM_ESTOQUE]);
+      expect(saldos.map((s) => s.produtoId)).toEqual([PRODUTO]);
     });
   });
 

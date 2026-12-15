@@ -1,4 +1,4 @@
-import type { FiltroProdutos, Ordem } from '../api/catalogo';
+import type { Categoria, FiltroProdutos, Ordem } from '../api/catalogo';
 
 export const TAMANHO_PAGINA = 24;
 export const ordens: { valor: Ordem; rotulo: string }[] = [
@@ -47,6 +47,28 @@ export function paraParams(f: FiltrosUrl): URLSearchParams {
   if (f.ordem !== 'nome') p.set('ordem', f.ordem);
   if (f.pagina > 1) p.set('pagina', String(f.pagina));
   return p;
+}
+
+/** O que "Limpar" tira: os filtros do painel. A busca e a ordem ficam. */
+export const SEM_FILTROS = { categoria: '', precoMin: '', precoMax: '', disponivel: false } satisfies Partial<FiltrosUrl>;
+
+export interface FiltroAtivo {
+  rotulo: string;
+  remover: Partial<FiltrosUrl>;
+}
+
+const reais = (valor: string) => `R$ ${Number(valor).toLocaleString('pt-BR')}`;
+
+/** Os filtros ligados, um chip para cada, com o que muda ao removê-lo. Categoria desconhecida aparece pelo slug. */
+export function filtrosAtivos(f: FiltrosUrl, categorias: readonly Categoria[]): FiltroAtivo[] {
+  const ativos: FiltroAtivo[] = [];
+  if (f.categoria) {
+    ativos.push({ rotulo: categorias.find((c) => c.slug === f.categoria)?.nome ?? f.categoria, remover: { categoria: '' } });
+  }
+  if (f.precoMin) ativos.push({ rotulo: `A partir de ${reais(f.precoMin)}`, remover: { precoMin: '' } });
+  if (f.precoMax) ativos.push({ rotulo: `Até ${reais(f.precoMax)}`, remover: { precoMax: '' } });
+  if (f.disponivel) ativos.push({ rotulo: 'Disponíveis', remover: { disponivel: false } });
+  return ativos;
 }
 
 export function paraApi(f: FiltrosUrl): FiltroProdutos {

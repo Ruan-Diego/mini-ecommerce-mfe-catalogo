@@ -25,10 +25,7 @@ export const formatarPreco = (valor: number) => valor.toLocaleString('pt-BR', { 
 
 interface Props {
   produto: Produto;
-  /**
-   * O catálogo ainda não sabe estoque nem data de cadastro (estoque-service chega na Fase 4),
-   * então quem usa o card decide o selo. Esgotado/Últimas unidades passam a vir do estoque.
-   */
+  /** Quem usa o card decide o selo: o de estoque vem de `useSelosDeEstoque` e o "Novo", da seção Novidades. */
   selo?: Selo;
 }
 

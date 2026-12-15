@@ -4,6 +4,7 @@ import { Button } from '@ruan-diego/mini-design-system';
 import { buscarProdutos, listarCategorias, type Produto } from '../api/catalogo';
 import { useRecurso } from '../api/useRecurso';
 import { ProdutoCard, type Selo } from '../components/ProdutoCard';
+import { useSelosDeEstoque } from '../components/selosDeEstoque';
 import './home.css';
 
 function Skeleton({ quantidade }: { quantidade: number }) {
@@ -30,12 +31,14 @@ function Erro({ aoTentar }: { aoTentar: () => void }) {
 interface CarrosselProps {
   titulo: string;
   produtos: Produto[];
+  /** Selo da seção. O de estoque (esgotado, últimas unidades) tem prioridade sobre ele. */
   selo?: Selo;
 }
 
 /** Carrossel por rolagem horizontal com scroll-snap: funciona com teclado (Tab) e sem JavaScript extra. */
 function Carrossel({ titulo, produtos, selo }: CarrosselProps) {
   const id = useId();
+  const seloDeEstoque = useSelosDeEstoque(produtos);
   return (
     <section className="wrap home-secao" aria-labelledby={id}>
       <div className="home-secao-topo">
@@ -49,7 +52,7 @@ function Carrossel({ titulo, produtos, selo }: CarrosselProps) {
       <ul className="home-lista home-carrossel">
         {produtos.map((p) => (
           <li key={p.id}>
-            <ProdutoCard produto={p} selo={selo} />
+            <ProdutoCard produto={p} selo={seloDeEstoque(p) ?? selo} />
           </li>
         ))}
       </ul>

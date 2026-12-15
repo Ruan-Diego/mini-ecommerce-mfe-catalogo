@@ -7,6 +7,9 @@
 .lista-abrir-filtros{display:none}
 .lista-corpo{display:grid;grid-template-columns:260px 1fr;gap:var(--sp-6);align-items:start}
 .lista-painel-conteudo{display:flex;flex-direction:column;gap:var(--sp-5)}
+.lista-painel-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.lista-painel-topo h2{margin:0}
+.lista-ativos{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .lista-grupo{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
 .lista-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .lista-preco{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
