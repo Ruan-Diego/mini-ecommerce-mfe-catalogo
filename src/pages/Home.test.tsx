@@ -37,10 +37,12 @@ describe('Home', () => {
     const cats = await screen.findByRole('region', { name: 'Categorias' });
     expect(within(cats).getByRole('link', { name: 'Esferas' })).toHaveAttribute('href', '/produtos?categoria=esferas');
     expect(within(cats).queryByText('Mini')).not.toBeInTheDocument();
+    expect(within(cats).getByText('01 forma')).toBeInTheDocument();
     const novidades = await screen.findByRole('region', { name: 'Novidades' });
     expect(within(novidades).getAllByRole('article')).toHaveLength(2);
     expect(within(novidades).getAllByText('Novo')).toHaveLength(2);
     const vendidos = await screen.findByRole('region', { name: 'Mais vendidos' });
+    expect(screen.getByRole('link', { name: 'Mais vendidos' })).toHaveAttribute('href', `#${vendidos.id}`);
     expect(within(vendidos).queryByText('Novo')).not.toBeInTheDocument();
     expect(within(novidades).getAllByRole('link', { name: /Esfera 1/ })[0]).toHaveAttribute('href', '/produtos/esfera-1');
   });

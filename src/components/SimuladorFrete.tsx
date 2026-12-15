@@ -21,7 +21,8 @@ export function SimuladorFrete() {
   }
 
   return (
-    <form className="frete" onSubmit={calcular} aria-label="Simulador de frete" noValidate>
+    <form className="card frete" onSubmit={calcular} aria-label="Simulador de frete" noValidate>
+      <h2 className="h4">Calcular frete</h2>
       <div className="frete-linha">
         <Input label="CEP de entrega" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={texto} onChange={(e) => setTexto(e.target.value)} erro={erro} />
         <Button type="submit" variante="secundario">
@@ -31,8 +32,11 @@ export function SimuladorFrete() {
       {opcoes.length > 0 && (
         <ul className="frete-opcoes" aria-live="polite">
           {opcoes.map((o) => (
-            <li key={o.nome}>
-              <strong>{o.nome}</strong> · {o.prazoDias} {o.prazoDias === 1 ? 'dia útil' : 'dias úteis'} · <span className="price">{formatarPreco(o.valor)}</span>
+            <li key={o.nome} className="sumrow">
+              <span>
+                {o.nome} · {o.prazoDias} {o.prazoDias === 1 ? 'dia útil' : 'dias úteis'}
+              </span>
+              <span className="price">{formatarPreco(o.valor)}</span>
             </li>
           ))}
           <li className="muted">Estimativa. O valor final é calculado no checkout.</li>

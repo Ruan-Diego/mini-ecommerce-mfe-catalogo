@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Button, Pill, ProductObject, type FormaObjeto, type MaterialObjeto } from '@ruan-diego/mini-design-system';
+import { Button, Pill } from '@ruan-diego/mini-design-system';
 import { useAdicionarAoCarrinho } from '../barramento';
 import type { Produto } from '../api/catalogo';
+import { FotoDoProduto } from './FotoDoProduto';
 
 export type Selo = 'novo' | 'ultimas-unidades' | 'esgotado';
 
@@ -10,16 +11,6 @@ const selos: Record<Selo, { texto: string; tom: 'destaque' | 'aviso' | 'erro' }>
   'ultimas-unidades': { texto: 'Últimas unidades', tom: 'aviso' },
   esgotado: { texto: 'Esgotado', tom: 'erro' },
 };
-
-const formas: FormaObjeto[] = ['esfera', 'anel', 'capsula', 'bloco'];
-const materiais: MaterialObjeto[] = ['chrome', 'lime', 'clay', 'ink', 'amber', 'iris'];
-
-/** Hash estável do slug: o mesmo produto sempre ganha a mesma "foto" de CSS quando não há imagem. */
-function hash(texto: string) {
-  let h = 0;
-  for (const c of texto) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h;
-}
 
 export const formatarPreco = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -30,27 +21,23 @@ interface Props {
 }
 
 export function ProdutoCard({ produto, selo }: Props) {
-  const h = hash(produto.slug);
-  const imagem = produto.imagens[0];
   const esgotado = selo === 'esgotado';
   const adicionar = useAdicionarAoCarrinho();
   return (
     <article className={`produto-card${esgotado ? ' esgotado' : ''}`}>
       <Link to={`/produtos/${produto.slug}`} className="produto-card-link" aria-label={`${produto.nome}, ${formatarPreco(produto.preco)}${selo ? `, ${selos[selo].texto}` : ''}`}>
         <div className="pimg">
-          {imagem ? (
-            <img src={imagem.url} alt={imagem.textoAlternativo} loading="lazy" className="produto-card-img" />
-          ) : (
-            <ProductObject forma={formas[h % formas.length]} material={materiais[(h >> 3) % materiais.length]} />
-          )}
+          <FotoDoProduto produto={produto} imagem={produto.imagens[0]} decorativo />
           {selo && (
             <Pill tom={selos[selo].tom} className="produto-card-selo">
               {selos[selo].texto}
             </Pill>
           )}
         </div>
-        <h3 className="h4 produto-card-nome">{produto.nome}</h3>
-        <p className="price produto-card-preco">{formatarPreco(produto.preco)}</p>
+        <div className="pmeta">
+          <h3 className="h4">{produto.nome}</h3>
+          <p className="price produto-card-preco">{formatarPreco(produto.preco)}</p>
+        </div>
       </Link>
       {/* Fora do <Link>: botão dentro de link é HTML inválido e o clique navegaria junto. */}
       <Button

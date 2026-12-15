@@ -167,7 +167,7 @@ describe('Listagem', () => {
   it('sem resultados mostra o aviso e "Limpar filtros" zera a URL', async () => {
     api(() => json(pagina([])));
     renderizar('/produtos?busca=xyz');
-    expect(await screen.findByText('Nenhum produto encontrado com esses filtros.')).toBeInTheDocument();
+    expect(await screen.findByText('Nada encontrado para “xyz”')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(local).toBe('/produtos');
   });
