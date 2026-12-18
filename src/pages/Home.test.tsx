@@ -37,12 +37,31 @@ describe('Home', () => {
     const cats = await screen.findByRole('region', { name: 'Categorias' });
     expect(within(cats).getByRole('link', { name: 'Esferas' })).toHaveAttribute('href', '/produtos?categoria=esferas');
     expect(within(cats).queryByText('Mini')).not.toBeInTheDocument();
+    expect(within(cats).getByText('01 forma')).toBeInTheDocument();
     const novidades = await screen.findByRole('region', { name: 'Novidades' });
     expect(within(novidades).getAllByRole('article')).toHaveLength(2);
     expect(within(novidades).getAllByText('Novo')).toHaveLength(2);
     const vendidos = await screen.findByRole('region', { name: 'Mais vendidos' });
+    expect(screen.getByRole('link', { name: 'Mais vendidos' })).toHaveAttribute('href', `#${vendidos.id}`);
     expect(within(vendidos).queryByText('Novo')).not.toBeInTheDocument();
     expect(within(novidades).getAllByRole('link', { name: /Esfera 1/ })[0]).toHaveAttribute('href', '/produtos/esfera-1');
+  });
+
+  it('o selo de estoque tem prioridade sobre o "Novo"', async () => {
+    responder({
+      '/categorias': () => json([]),
+      '/estoque?ids=': () =>
+        json([
+          { produtoId: 'id-1', disponivel: 2, reservado: 0, emEstoque: true, estoqueBaixo: true },
+          { produtoId: 'id-2', disponivel: 50, reservado: 0, emEstoque: true, estoqueBaixo: false },
+        ]),
+      '/produtos': () => json(pagina([produto(1), produto(2), produto(3)])),
+    });
+    renderizar();
+    const novidades = await screen.findByRole('region', { name: 'Novidades' });
+    expect(await within(novidades).findByRole('link', { name: /Esfera 1.*Últimas unidades/ })).toBeInTheDocument();
+    expect(within(novidades).getByRole('link', { name: /Esfera 2.*Novo/ })).toBeInTheDocument();
+    expect(within(novidades).getByRole('link', { name: /Esfera 3.*Esgotado/ })).toBeInTheDocument();
   });
 
   it('mostra carregamento enquanto a API não responde', () => {

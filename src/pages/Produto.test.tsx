@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Compra, Produto } from './Produto';
@@ -13,6 +13,9 @@ const base = {
   categoriaId: 'c1', ativo: true,
 };
 
+/** Os outros produtos da mesma categoria (cada teste pode trocar). */
+let outros: unknown[] = [];
+
 const EM_ESTOQUE = { produtoId: 'id-1', disponivel: 50, reservado: 0, emEstoque: true, estoqueBaixo: false };
 
 /** Resposta do estoque-service no teste: um status com corpo, ou 'rede' (o serviço não responde). */
@@ -25,10 +28,13 @@ function api(status: number, corpo: unknown = base, estoque: RespostaEstoque = {
     'fetch',
     vi.fn(async (url: string) => {
       chamadas.push(url);
+      if (url.includes('/estoque?ids=')) return new Response('[]', { status: 200 });
       if (url.includes('/estoque/')) {
         if (estoque === 'rede') throw new TypeError('rede fora do ar');
         return new Response(JSON.stringify(estoque.corpo ?? {}), { status: estoque.status });
       }
+      if (url.endsWith('/categorias')) return new Response(JSON.stringify([{ id: 'c1', nome: 'Esferas', slug: 'esferas', paiId: null }]), { status: 200 });
+      if (url.includes('/produtos?')) return new Response(JSON.stringify({ itens: [base, ...outros], pagina: 0, tamanho: 5, total: 1 + outros.length, totalPaginas: 1 }), { status: 200 });
       return new Response(JSON.stringify(corpo), { status });
     }),
   );
@@ -46,7 +52,10 @@ function renderizar(slug = 'esfera-chrome') {
 }
 
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  outros = [];
+  vi.unstubAllGlobals();
+});
 
 describe('validação de CEP', () => {
   it.each(['', '123', '1234567a', '00000000', '123456789'])('rejeita %j', (cep) => {
@@ -71,6 +80,32 @@ describe('Produto', () => {
     expect(screen.getByRole('img', { name: 'Frente' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Ver imagem 2/ }));
     expect(screen.getByRole('img', { name: 'Lado' })).toBeInTheDocument();
+  });
+
+  it('a trilha leva à categoria do produto e o preço mostra as parcelas do checkout', async () => {
+    api(200);
+    renderizar();
+    const trilha = await screen.findByRole('navigation', { name: 'Você está em' });
+    expect(await within(trilha).findByRole('link', { name: 'Esferas' })).toHaveAttribute('href', '/produtos?categoria=esferas');
+    expect(screen.getByText(/ou 3× de R\$\s*83,30 sem juros/)).toBeInTheDocument();
+  });
+
+  it('"Da mesma categoria" mostra os outros produtos, sem o da página', async () => {
+    outros = [
+      { ...base, id: 'id-2', nome: 'Esfera Lima', slug: 'esfera-lima' },
+      { ...base, id: 'id-3', nome: 'Esfera Íris', slug: 'esfera-iris' },
+    ];
+    api(200);
+    renderizar();
+    const secao = await screen.findByRole('region', { name: 'Da mesma categoria' });
+    expect(within(secao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Esfera Lima', 'Esfera Íris']);
+  });
+
+  it('sem outro produto na categoria, a seção não aparece', async () => {
+    api(200);
+    renderizar();
+    await screen.findByRole('link', { name: 'Esferas' });
+    expect(screen.queryByRole('region', { name: 'Da mesma categoria' })).not.toBeInTheDocument();
   });
 
   it('pergunta o saldo ao estoque-service pelo id do produto', async () => {
@@ -126,7 +161,7 @@ describe('Produto', () => {
       vi.fn((url: string) =>
         url.includes('/estoque/')
           ? new Promise<Response>((resolve) => (liberar = resolve))
-          : Promise.resolve(new Response(JSON.stringify(base), { status: 200 })),
+          : Promise.resolve(new Response(JSON.stringify(url.endsWith('/categorias') ? [] : base), { status: 200 })),
       ),
     );
     renderizar();
@@ -161,8 +196,8 @@ describe('Produto', () => {
     await userEvent.clear(campo);
     await userEvent.type(campo, '01310-100');
     await userEvent.click(screen.getByRole('button', { name: 'Calcular' }));
-    expect(screen.getByText('Econômico')).toBeInTheDocument();
-    expect(screen.getByText('Expresso')).toBeInTheDocument();
+    expect(screen.getByText(/^Econômico · \d+ dias úteis$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Expresso · \d+ dias? út(il|eis)$/)).toBeInTheDocument();
     expect(campo).toBeValid();
   });
 });
@@ -182,6 +217,7 @@ describe('Compra', () => {
     for (let i = 0; i < 12; i++) if (!(mais as HTMLButtonElement).disabled) await userEvent.click(mais);
     expect(mais).toBeDisabled();
     expect(screen.getByRole('group', { name: 'Quantidade de Esfera Chrome' })).toHaveTextContent('10');
+    expect(screen.getByRole('status')).toHaveTextContent('Máximo de 10 unidades por pedido.');
     expect(screen.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeEnabled();
   });
 });

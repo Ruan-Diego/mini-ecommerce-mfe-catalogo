@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { Listagem } from './Listagem';
@@ -11,13 +11,25 @@ const produto = (n: number) => ({
 });
 const pagina = (itens: unknown[], totalPaginas = 1) => ({ itens, pagina: 0, tamanho: 24, total: itens.length, totalPaginas });
 const categorias = [{ id: 'c1', nome: 'Esferas', slug: 'esferas', paiId: null }];
+const saldo = (n: number, disponivel: number) => ({
+  produtoId: `id-${n}`, disponivel, reservado: 0, emEstoque: disponivel > 0, estoqueBaixo: disponivel < 5,
+});
 const json = (corpo: unknown) => new Response(JSON.stringify(corpo), { status: 200 });
 
 let urlsProdutos: string[] = [];
-function api(resposta: () => Response = () => json(pagina([produto(1), produto(2)]))) {
+let urlsEstoque: string[] = [];
+function api(
+  resposta: () => Response = () => json(pagina([produto(1), produto(2)])),
+  estoque: () => Response = () => json([1, 2, 3].map((n) => saldo(n, 50))),
+) {
   urlsProdutos = [];
+  urlsEstoque = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url.includes('/categorias')) return json(categorias);
+    if (url.includes('/estoque?ids=')) {
+      urlsEstoque.push(url);
+      return estoque();
+    }
     urlsProdutos.push(url);
     return resposta();
   }));
@@ -106,10 +118,56 @@ describe('Listagem', () => {
     expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument();
   });
 
+  it('cada card ganha o selo do próprio estoque, com uma consulta só para a página', async () => {
+    api(
+      () => json(pagina([produto(1), produto(2), produto(3), produto(4)])),
+      () => json([saldo(1, 50), saldo(2, 3), saldo(3, 0)]), // o 4 não tem estoque cadastrado
+    );
+    renderizar('/produtos');
+    expect(await screen.findByRole('link', { name: /Esfera 2.*Últimas unidades/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Esfera 1,/ })).not.toHaveAccessibleName(/Últimas|Esgotado/);
+    for (const n of [3, 4]) {
+      expect(screen.getByRole('link', { name: new RegExp(`Esfera ${n}.*Esgotado`) })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `Esfera ${n}, esgotado` })).toBeDisabled();
+    }
+    expect(urlsEstoque).toHaveLength(1);
+    expect(urlsEstoque[0]).toMatch(/\/estoque\?ids=id-1,id-2,id-3,id-4$/);
+  });
+
+  it('estoque-service fora do ar: lista sem selo e com os botões liberados', async () => {
+    api(undefined, () => new Response('x', { status: 503 }));
+    renderizar('/produtos');
+    await screen.findAllByRole('article');
+    await vi.waitFor(() => expect(urlsEstoque).toHaveLength(1));
+    expect(screen.queryByText('Esgotado')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar Esfera 1 ao carrinho' })).toBeEnabled();
+  });
+
+  it('os filtros ativos viram chips que removem só o próprio filtro', async () => {
+    api();
+    renderizar('/produtos?busca=orbe&categoria=esferas&precoMax=1300&disponivel=true');
+    const ativos = await screen.findByRole('list', { name: 'Filtros ativos' });
+    await screen.findByRole('button', { name: 'Remover filtro Esferas' });
+    expect(within(ativos).getAllByRole('button').map((b) => b.textContent)).toEqual(['Esferas ×', 'Até R$ 1.300 ×', 'Disponíveis ×']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remover filtro Disponíveis' }));
+    expect(local).toBe('/produtos?busca=orbe&categoria=esferas&precoMax=1300');
+    expect(screen.getByRole('checkbox', { name: 'Só disponíveis' })).not.toBeChecked();
+  });
+
+  it('"Limpar" tira os filtros do painel e mantém a busca e a ordem', async () => {
+    api();
+    renderizar('/produtos?busca=orbe&categoria=esferas&precoMin=10&ordem=menor-preco');
+    await screen.findAllByRole('article');
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+    expect(local).toBe('/produtos?busca=orbe&ordem=menor-preco');
+    expect(screen.queryByRole('list', { name: 'Filtros ativos' })).not.toBeInTheDocument();
+  });
+
   it('sem resultados mostra o aviso e "Limpar filtros" zera a URL', async () => {
     api(() => json(pagina([])));
     renderizar('/produtos?busca=xyz');
-    expect(await screen.findByText('Nenhum produto encontrado com esses filtros.')).toBeInTheDocument();
+    expect(await screen.findByText('Nada encontrado para “xyz”')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(local).toBe('/produtos');
   });

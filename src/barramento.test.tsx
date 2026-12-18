@@ -129,7 +129,10 @@ describe('o ./App usa o eventBus que o shell entrega', () => {
     const emEstoque = { produtoId: produto.id, disponivel: 50, reservado: 0, emEstoque: true, estoqueBaixo: false };
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/estoque/') ? emEstoque : produto), { status: 200 })),
+      vi.fn(async (url: string) => {
+        const corpo = url.includes('/estoque/') ? emEstoque : url.endsWith('/categorias') ? [] : produto;
+        return new Response(JSON.stringify(corpo), { status: 200 });
+      }),
     );
     const { eventBus, emitidos } = barramento();
     render(

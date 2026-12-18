@@ -1,5 +1,5 @@
 /**
- * Disponibilidade de um produto, lida do estoque-service (leitura pública, pelo gateway). O catálogo não tem estoque
+ * Disponibilidade dos produtos, lida do estoque-service (leitura pública, pelo gateway). O catálogo não tem estoque
  * próprio: a vitrine só pergunta quanto há para vender. A base é `VITE_ESTOQUE_API_URL` (ex.: http://localhost:8080/api/estoque);
  * sem ela, deriva de `VITE_API_URL` trocando o final `/catalogo` por `/estoque`.
  */
@@ -21,12 +21,16 @@ const baseUrl = () => {
   return base.replace(/\/$/, '');
 };
 
-/** 404 (ErroDeApi) = o produto não tem saldo cadastrado: para a vitrine, esgotado. */
-export async function consultarDisponibilidade(produtoId: string, sinal?: AbortSignal): Promise<Disponibilidade> {
-  const resposta = await fetch(`${baseUrl()}/estoque/${encodeURIComponent(produtoId)}`, {
-    headers: { Accept: 'application/json' },
-    signal: sinal,
-  });
+async function obter<T>(caminho: string, sinal?: AbortSignal): Promise<T> {
+  const resposta = await fetch(`${baseUrl()}${caminho}`, { headers: { Accept: 'application/json' }, signal: sinal });
   if (!resposta.ok) throw new ErroDeApi(resposta.status, `estoque respondeu HTTP ${resposta.status}`);
-  return (await resposta.json()) as Disponibilidade;
+  return (await resposta.json()) as T;
 }
+
+/** 404 (ErroDeApi) = o produto não tem saldo cadastrado: para a vitrine, esgotado. */
+export const consultarDisponibilidade = (produtoId: string, sinal?: AbortSignal) =>
+  obter<Disponibilidade>(`/estoque/${encodeURIComponent(produtoId)}`, sinal);
+
+/** Saldo de até 100 produtos numa consulta só. Quem não tem saldo cadastrado fica fora da resposta: esgotado. */
+export const consultarSaldos = (produtoIds: readonly string[], sinal?: AbortSignal) =>
+  obter<Disponibilidade[]>(`/estoque?ids=${produtoIds.join(',')}`, sinal);
