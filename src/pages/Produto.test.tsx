@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Compra, Produto } from './Produto';
@@ -155,19 +155,22 @@ describe('Produto', () => {
   });
 
   it('enquanto o estoque não responde, o botão espera', async () => {
-    let liberar: (r: Response) => void = () => {};
+    const pendentes: ((r: Response) => void)[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
         url.includes('/estoque/')
-          ? new Promise<Response>((resolve) => (liberar = resolve))
+          ? new Promise<Response>((resolve) => pendentes.push(resolve))
           : Promise.resolve(new Response(JSON.stringify(url.endsWith('/categorias') ? [] : base), { status: 200 })),
       ),
     );
     renderizar();
 
     expect(await screen.findByRole('button', { name: 'Verificando estoque…' })).toBeDisabled();
-    liberar(new Response(JSON.stringify(EM_ESTOQUE), { status: 200 }));
+    // O botão aparece no render; a consulta ao estoque só sai no useEffect, logo depois. Numa máquina lenta (o CI),
+    // responder antes de a consulta existir deixava o teste esperando para sempre.
+    await waitFor(() => expect(pendentes).not.toHaveLength(0));
+    for (const liberar of pendentes) liberar(new Response(JSON.stringify(EM_ESTOQUE), { status: 200 }));
     expect(await screen.findByRole('button', { name: 'Adicionar ao carrinho' })).toBeEnabled();
   });
 
