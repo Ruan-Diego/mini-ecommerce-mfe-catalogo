@@ -30,24 +30,19 @@ beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Home', () => {
-  it('mostra banner, categorias principais e os dois carrosséis', async () => {
+  it('mostra banner, categorias principais e os menores preços', async () => {
     responder({ '/categorias': () => json(categorias), '/produtos': () => json(pagina([produto(1), produto(2)])) });
     renderizar();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     const cats = await screen.findByRole('region', { name: 'Categorias' });
     expect(within(cats).getByRole('link', { name: 'Esferas' })).toHaveAttribute('href', '/produtos?categoria=esferas');
     expect(within(cats).queryByText('Mini')).not.toBeInTheDocument();
-    expect(within(cats).getByText('01 forma')).toBeInTheDocument();
-    const novidades = await screen.findByRole('region', { name: 'Novidades' });
-    expect(within(novidades).getAllByRole('article')).toHaveLength(2);
-    expect(within(novidades).getAllByText('Novo')).toHaveLength(2);
-    const vendidos = await screen.findByRole('region', { name: 'Mais vendidos' });
-    expect(screen.getByRole('link', { name: 'Mais vendidos' })).toHaveAttribute('href', `#${vendidos.id}`);
-    expect(within(vendidos).queryByText('Novo')).not.toBeInTheDocument();
-    expect(within(novidades).getAllByRole('link', { name: /Esfera 1/ })[0]).toHaveAttribute('href', '/produtos/esfera-1');
+    const produtos = screen.getByRole('region', { name: 'Menores preços' });
+    expect(await within(produtos).findAllByRole('article')).toHaveLength(2);
+    expect(within(produtos).getByRole('link', { name: /Esfera 1/ })).toHaveAttribute('href', '/produtos/esfera-1');
   });
 
-  it('o selo de estoque tem prioridade sobre o "Novo"', async () => {
+  it('só tem selo o produto que foge do normal: acabando ou esgotado', async () => {
     responder({
       '/categorias': () => json([]),
       '/estoque?ids=': () =>
@@ -58,10 +53,10 @@ describe('Home', () => {
       '/produtos': () => json(pagina([produto(1), produto(2), produto(3)])),
     });
     renderizar();
-    const novidades = await screen.findByRole('region', { name: 'Novidades' });
-    expect(await within(novidades).findByRole('link', { name: /Esfera 1.*Últimas unidades/ })).toBeInTheDocument();
-    expect(within(novidades).getByRole('link', { name: /Esfera 2.*Novo/ })).toBeInTheDocument();
-    expect(within(novidades).getByRole('link', { name: /Esfera 3.*Esgotado/ })).toBeInTheDocument();
+    const produtos = screen.getByRole('region', { name: 'Menores preços' });
+    expect(await within(produtos).findByRole('link', { name: /Esfera 1.*Últimas unidades/ })).toBeInTheDocument();
+    expect(within(produtos).getByRole('link', { name: /Esfera 2, R\$\s102,00$/ })).toBeInTheDocument();
+    expect(within(produtos).getByRole('link', { name: /Esfera 3.*Esgotado/ })).toBeInTheDocument();
   });
 
   it('mostra carregamento enquanto a API não responde', () => {
@@ -73,7 +68,7 @@ describe('Home', () => {
   it('mostra estado vazio sem produtos', async () => {
     responder({ '/categorias': () => json([]), '/produtos': () => json(pagina([])) });
     renderizar();
-    expect(await screen.findByText('Novidades: ainda não há produtos cadastrados.')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda não há produtos cadastrados.')).toBeInTheDocument();
   });
 
   it('mostra erro e "Tentar de novo" refaz a chamada', async () => {
@@ -84,18 +79,17 @@ describe('Home', () => {
     });
     renderizar();
     const alertas = await screen.findAllByRole('alert');
-    expect(alertas).toHaveLength(2);
+    expect(alertas).toHaveLength(1);
     ok = true;
     await userEvent.click(within(alertas[0]).getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByRole('region', { name: 'Novidades' })).toBeInTheDocument();
+    expect(await screen.findByRole('article')).toBeInTheDocument();
   });
 
   it('chama o gateway com o tamanho e a ordem pedidos', async () => {
     responder({ '/categorias': () => json([]), '/produtos': () => json(pagina([])) });
     renderizar();
-    await screen.findByText('Novidades: ainda não há produtos cadastrados.');
+    await screen.findByText('Ainda não há produtos cadastrados.');
     const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
-    expect(urls.some((u) => u.includes('/produtos?ordem=nome&tamanho=8'))).toBe(true);
     expect(urls.some((u) => u.includes('/produtos?ordem=menor-preco&tamanho=8'))).toBe(true);
   });
 });

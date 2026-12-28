@@ -21,8 +21,7 @@ function Galeria({ produto }: { produto: ProdutoApi }) {
   const atual = produto.imagens[indice];
   return (
     <div className="prod-galeria">
-      <div className="pimg dots prod-foto">
-        {!atual && <div className="orbit prod-orbita" />}
+      <div className="pimg prod-foto">
         <FotoDoProduto key={atual?.url} produto={produto} imagem={atual} />
       </div>
       {produto.imagens.length > 1 && (
@@ -62,8 +61,9 @@ export function Compra({ produto, disponivel, unidades, verificando = false, est
   const maximo = Math.max(1, Math.min(MAX_QUANTIDADE, unidades ?? MAX_QUANTIDADE));
   const podeComprar = disponivel && !verificando;
 
-  let selo = <Pill tom="sucesso">Em estoque</Pill>;
-  if (verificando) selo = <Pill>Verificando estoque…</Pill>;
+  // O normal é texto comum; etiqueta só para o que muda a decisão de compra.
+  let selo = <span className="muted">Em estoque</span>;
+  if (verificando) selo = <span className="muted">Verificando estoque…</span>;
   else if (!disponivel) selo = <Pill tom="erro">Esgotado</Pill>;
   else if (estoqueBaixo && unidades !== undefined) {
     selo = <Pill tom="aviso">{unidades === 1 ? 'Última unidade' : `Últimas ${unidades} unidades`}</Pill>;
@@ -78,11 +78,11 @@ export function Compra({ produto, disponivel, unidades, verificando = false, est
           ou {PARCELAS}× de {formatarPreco(produto.preco / PARCELAS)} sem juros
         </p>
       </div>
-      {selo}
+      <div className="prod-estoque">{selo}</div>
       <div className="prod-compra-linha">
         <QuantityStepper valor={escolhida} aoMudar={setQuantidade} min={1} max={maximo} rotulo={`Quantidade de ${produto.nome}`} />
         <Button variante="primario" disabled={!podeComprar} onClick={() => adicionar(produto.id, escolhida)}>
-          {verificando ? 'Verificando estoque…' : disponivel ? 'Adicionar ao carrinho' : 'Produto esgotado'}
+          {disponivel ? 'Adicionar ao carrinho' : 'Produto esgotado'}
         </Button>
       </div>
       {podeComprar && escolhida === MAX_QUANTIDADE && (
@@ -136,7 +136,16 @@ export function Produto() {
   const categorias = useRecurso((s) => listarCategorias(s));
 
   if (estado.situacao === 'carregando') {
-    return <div className="wrap prod" aria-busy="true" aria-label="Carregando produto"><div className="prod-skeleton" /></div>;
+    return <div className="wrap prod" aria-busy="true" aria-label="Carregando produto">
+      <div className="prod-grade prod-esqueleto">
+        <div className="pimg prod-foto" />
+        <div className="prod-info">
+          <div className="prod-esqueleto-nome" />
+          <div className="prod-esqueleto-compra" />
+          <div className="prod-esqueleto-frete" />
+        </div>
+      </div>
+    </div>;
   }
   if (estado.situacao === 'erro') {
     return (
@@ -153,11 +162,10 @@ export function Produto() {
   if (estado.situacao === 'naoEncontrado') {
     return (
       <section className="wrap prod prod-404">
-        <span className="eyebrow">Erro 404</span>
         <h1 className="h2">Produto não encontrado</h1>
-        <p className="muted">Ele pode ter saído da vitrine ou o link está incorreto.</p>
+        <p className="muted">Ele pode ter saído da loja, ou o link está incorreto.</p>
         <Link to="/produtos" className="btn btn-pri">
-          Voltar para a vitrine
+          Todos os produtos
         </Link>
       </section>
     );
@@ -167,7 +175,7 @@ export function Produto() {
   const categoria = categorias.situacao === 'pronto' ? categorias.dados.find((c) => c.id === produto.categoriaId) : undefined;
   return (
     <article className="wrap prod">
-      <nav aria-label="Você está em" className="eyebrow trilha">
+      <nav aria-label="Você está em" className="trilha">
         <Link to="/">Home</Link>
         <span aria-hidden="true">/</span>
         <Link to={categoria ? `/produtos?categoria=${encodeURIComponent(categoria.slug)}` : '/produtos'}>{categoria?.nome ?? 'Produtos'}</Link>
@@ -179,11 +187,10 @@ export function Produto() {
         <Galeria key={`foto-${produto.id}`} produto={produto} />
         <div className="prod-info">
           <h1 className="h2 prod-nome">{produto.nome}</h1>
-          <span className="mono muted prod-sku">SKU {produto.sku}</span>
           <CompraComEstoque key={produto.id} produto={produto} />
           <SimuladorFrete />
           <div className="prod-descricao">
-            <h2 className="eyebrow">Descrição</h2>
+            <h2 className="h4">Descrição</h2>
             <p className="muted">{produto.descricao}</p>
           </div>
         </div>

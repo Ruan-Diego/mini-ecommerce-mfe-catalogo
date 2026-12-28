@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Chip, Input } from '@ruan-diego/mini-design-system';
 import { buscarProdutos, listarCategorias, type Categoria } from '../api/catalogo';
 import { useRecurso, type EstadoRecurso } from '../api/useRecurso';
-import { ProdutoCard } from '../components/ProdutoCard';
+import { ProdutoCard, ProdutoCardEsqueleto } from '../components/ProdutoCard';
 import { useSelosDeEstoque } from '../components/selosDeEstoque';
 import { filtrosAtivos, lerFiltros, ordens, paraApi, paraParams, SEM_FILTROS, type FiltrosUrl } from './filtros';
 import './listagem.css';
@@ -19,6 +19,8 @@ function Painel({ filtros, categorias, aplicar }: PropsPainel) {
   const [min, setMin] = useState(filtros.precoMin);
   const [max, setMax] = useState(filtros.precoMax);
 
+  const temFiltro = filtrosAtivos(filtros, []).length > 0;
+
   function enviarPreco(e: FormEvent) {
     e.preventDefault();
     aplicar({ precoMin: min, precoMax: max });
@@ -28,12 +30,12 @@ function Painel({ filtros, categorias, aplicar }: PropsPainel) {
     <div className="lista-painel-conteudo">
       <div className="lista-painel-topo">
         <h2 className="h4">Filtros</h2>
-        <Button variante="ghost" pequeno onClick={() => aplicar(SEM_FILTROS)}>
+        <Button variante="ghost" pequeno disabled={!temFiltro} onClick={() => aplicar(SEM_FILTROS)}>
           Limpar
         </Button>
       </div>
       <fieldset className="lista-grupo">
-        <legend className="eyebrow">Categoria</legend>
+        <legend className="lbl">Categoria</legend>
         <div className="lista-chips">
           <Chip ativo={filtros.categoria === ''} onClick={() => aplicar({ categoria: '' })}>
             Todas
@@ -48,7 +50,7 @@ function Painel({ filtros, categorias, aplicar }: PropsPainel) {
         {categorias.situacao === 'erro' && <p className="muted">Não consegui carregar as categorias.</p>}
       </fieldset>
       <form className="lista-grupo" onSubmit={enviarPreco} aria-label="Faixa de preço">
-        <span className="eyebrow">Faixa de preço (R$)</span>
+        <span className="lbl">Faixa de preço (R$)</span>
         <div className="lista-preco">
           <Input label="Mínimo" type="number" min="0" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />
           <Input label="Máximo" type="number" min="0" inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} />
@@ -84,25 +86,17 @@ export function Listagem() {
   const seloDeEstoque = useSelosDeEstoque(dados?.itens ?? []);
   const ativos = filtrosAtivos(filtros, categorias.situacao === 'pronto' ? categorias.dados : []);
 
+  const categoria = categorias.situacao === 'pronto' ? categorias.dados.find((c) => c.slug === filtros.categoria) : undefined;
+  const titulo = filtros.busca ? `Resultados para “${filtros.busca}”` : (categoria?.nome ?? 'Todos os produtos');
+
   return (
     <section className="wrap lista" aria-labelledby="lista-titulo">
-      <nav className="eyebrow trilha" aria-label="Você está em">
-        <Link to="/">Home</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{filtros.busca ? 'Busca' : 'Produtos'}</span>
-      </nav>
       <header className="lista-topo">
         <div>
           <h1 className="h2 lista-titulo" id="lista-titulo">
-            {filtros.busca ? (
-              <>
-                Resultados para <span className="ac">“{filtros.busca}”</span>
-              </>
-            ) : (
-              'Todos os produtos'
-            )}
+            {titulo}
           </h1>
-          <p className="muted mono" aria-live="polite">
+          <p className="muted" aria-live="polite">
             {dados ? `${dados.total} ${dados.total === 1 ? 'produto' : 'produtos'}` : ' '}
           </p>
         </div>
@@ -140,6 +134,7 @@ export function Listagem() {
         </aside>
 
         <div>
+          {/* Só no celular: no desktop o painel ao lado já mostra o que está ligado. */}
           {ativos.length > 0 && (
             <ul className="lista-ativos" aria-label="Filtros ativos">
               {ativos.map(({ rotulo, remover }) => (
@@ -154,7 +149,9 @@ export function Listagem() {
           {resultado.situacao === 'carregando' && (
             <ul className="lista-grade" aria-busy="true" aria-label="Carregando">
               {Array.from({ length: 8 }, (_, i) => (
-                <li key={i} className="lista-skeleton" />
+                <li key={i}>
+                  <ProdutoCardEsqueleto />
+                </li>
               ))}
             </ul>
           )}

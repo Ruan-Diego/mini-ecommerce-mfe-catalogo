@@ -1,5 +1,5 @@
 .lista{padding-top:var(--sp-6);padding-bottom:var(--sp-7)}
-.trilha{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:var(--sp-4)}
+.trilha{font-size:14px;color:var(--mu);display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:var(--sp-4)}
 .trilha a{color:var(--mu);text-decoration:none;display:inline-flex;align-items:center;min-height:var(--alvo)}
 .trilha a:hover{color:var(--tx)}
 .trilha [aria-current]{color:var(--tx)}
@@ -14,7 +14,7 @@
 .lista-painel-conteudo{display:flex;flex-direction:column;gap:var(--sp-5)}
 .lista-painel-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .lista-painel-topo h2{margin:0}
-.lista-ativos{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.lista-ativos{list-style:none;margin:0 0 var(--sp-4);padding:0;display:none;flex-wrap:wrap;gap:var(--sp-2)}
 .lista-ativos .chip{gap:8px}
 .lista-grupo{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
 .lista-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
@@ -23,16 +23,15 @@
 .lista-check input{width:20px;height:20px;accent-color:var(--ac)}
 .lista-fechar-filtros{display:none}
 .lista-grade{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-5);grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-.lista-skeleton{aspect-ratio:1/1.2;border-radius:var(--r-lg);background:var(--s1);animation:lista-pulso 1.2s ease-in-out infinite}
-@keyframes lista-pulso{50%{opacity:.5}}
-@media (prefers-reduced-motion:reduce){.lista-skeleton{animation:none}}
 .lista-aviso{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-5);border:1px solid var(--line2);border-radius:var(--r-lg)}
 .lista-aviso p{margin:0}
 .lista-paginas{display:flex;justify-content:center;align-items:center;gap:var(--sp-4);margin-top:var(--sp-6)}
 @media (max-width:860px){
   .lista-corpo{grid-template-columns:1fr}
   .lista-abrir-filtros{display:inline-flex}
+  .lista-ativos{display:flex}
   .lista-painel{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:80vh;overflow:auto;background:var(--s1);border-top:1px solid var(--line2);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:var(--sp-5);gap:var(--sp-5);flex-direction:column}
   .lista-painel.aberto{display:flex}
   .lista-fechar-filtros{display:inline-flex}
 }
+@media (max-width:560px){.lista-grade,.prod-relacionados .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5) var(--sp-3)}}
