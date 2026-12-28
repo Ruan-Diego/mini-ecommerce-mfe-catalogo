@@ -4,10 +4,9 @@ import { useAdicionarAoCarrinho } from '../barramento';
 import type { Produto } from '../api/catalogo';
 import { FotoDoProduto } from './FotoDoProduto';
 
-export type Selo = 'novo' | 'ultimas-unidades' | 'esgotado';
+export type Selo = 'ultimas-unidades' | 'esgotado';
 
-const selos: Record<Selo, { texto: string; tom: 'destaque' | 'aviso' | 'erro' }> = {
-  novo: { texto: 'Novo', tom: 'destaque' },
+const selos: Record<Selo, { texto: string; tom: 'aviso' | 'erro' }> = {
   'ultimas-unidades': { texto: 'Últimas unidades', tom: 'aviso' },
   esgotado: { texto: 'Esgotado', tom: 'erro' },
 };
@@ -16,8 +15,19 @@ export const formatarPreco = (valor: number) => valor.toLocaleString('pt-BR', { 
 
 interface Props {
   produto: Produto;
-  /** Quem usa o card decide o selo: o de estoque vem de `useSelosDeEstoque` e o "Novo", da seção Novidades. */
+  /** Só para o que foge do normal; vem de `useSelosDeEstoque`. */
   selo?: Selo;
+}
+
+/** Lugar do card enquanto os produtos carregam. */
+export function ProdutoCardEsqueleto() {
+  return (
+    <div className="produto-card-esqueleto">
+      <div className="pimg" />
+      <div className="produto-card-esqueleto-texto" />
+      <div className="produto-card-esqueleto-botao" />
+    </div>
+  );
 }
 
 export function ProdutoCard({ produto, selo }: Props) {

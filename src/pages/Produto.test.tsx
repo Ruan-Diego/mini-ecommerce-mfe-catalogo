@@ -150,8 +150,8 @@ describe('Produto', () => {
   it('estoque-service fora do ar não trava a compra (a reserva do pedido decide)', async () => {
     api(200, base, 'rede');
     renderizar();
-    expect(await screen.findByRole('button', { name: 'Adicionar ao carrinho' })).toBeEnabled();
-    expect(screen.getByText('Em estoque')).toBeInTheDocument();
+    expect(await screen.findByText('Em estoque')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeEnabled();
   });
 
   it('enquanto o estoque não responde, o botão espera', async () => {
@@ -166,7 +166,8 @@ describe('Produto', () => {
     );
     renderizar();
 
-    expect(await screen.findByRole('button', { name: 'Verificando estoque…' })).toBeDisabled();
+    expect(await screen.findByText('Verificando estoque…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeDisabled();
     // O botão aparece no render; a consulta ao estoque só sai no useEffect, logo depois. Numa máquina lenta (o CI),
     // responder antes de a consulta existir deixava o teste esperando para sempre.
     await waitFor(() => expect(pendentes).not.toHaveLength(0));
@@ -178,7 +179,7 @@ describe('Produto', () => {
     api(404, { title: 'Não encontrado' });
     renderizar('nao-existe');
     expect(await screen.findByRole('heading', { level: 1, name: 'Produto não encontrado' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Voltar para a vitrine' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Todos os produtos' }));
     expect(screen.getByText('vitrine')).toBeInTheDocument();
   });
 

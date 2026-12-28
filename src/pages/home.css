@@ -1,17 +1,12 @@
 .home{position:relative;overflow:hidden;padding-bottom:72px}
-.home-brilho{width:900px;height:900px;right:-220px;top:-160px}
-.home-banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-7);padding-top:72px;padding-bottom:96px}
+.home-banner{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-7);padding-top:40px;padding-bottom:0}
 .home-banner-texto{flex:1 1 min(520px,100%);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-6);min-width:0}
 .home-banner-texto .h1{font-size:clamp(52px,7.4vw,112px)}
-.home-banner-acoes{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
 .home-subtitulo{margin:0;font-size:19px;max-width:460px;text-wrap:pretty}
-.home-banner-objetos{flex:1 1 min(420px,100%);position:relative;aspect-ratio:1/1;max-width:600px;display:flex;align-items:center;justify-content:center}
-.home-orbita-1{width:96%;height:96%}
-.home-orbita-2{width:74%;height:74%;transform:rotateX(72deg) rotateZ(22deg)}
+.home-banner-objetos{flex:1 1 min(420px,100%);position:relative;aspect-ratio:1/1;max-width:520px;display:flex;align-items:center;justify-content:center}
 .obj.home-objeto-1{width:58%}
 .obj.home-objeto-2{position:absolute;width:17%;top:12%;right:10%}
 .obj.home-objeto-3{position:absolute;width:11%;left:9%;bottom:14%;transform:rotate(-24deg)}
-.home-faixa{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0}
 .home-secao{padding-top:72px;scroll-margin-top:0}
 .home-secao-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-6)}
 .home-ver-todos{color:var(--mu);display:inline-flex;align-items:center;gap:6px;min-height:var(--alvo);text-decoration:none}
@@ -19,9 +14,8 @@
 .home-lista{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-5);grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .home-carrossel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:var(--sp-3)}
 .home-carrossel>li{flex:0 0 240px;scroll-snap-align:start}
-.home-skeleton{aspect-ratio:1/1.2;border-radius:var(--r-lg);background:var(--s1);animation:home-pulso 1.2s ease-in-out infinite}
-@keyframes home-pulso{50%{opacity:.5}}
-@media (prefers-reduced-motion:reduce){.home-skeleton{animation:none}}
+.home-categoria-esqueleto{animation:produto-pulso 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.home-categoria-esqueleto{animation:none}}
 .home-aviso{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-5);border:1px solid var(--line2);border-radius:var(--r-lg)}
 .home-aviso p{margin:0}
 .home-categorias{list-style:none;margin:0;padding:0;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
@@ -38,5 +32,21 @@
 .produto-card-img{width:100%;height:100%;object-fit:cover}
 .produto-card-selo{position:absolute;top:var(--sp-3);left:var(--sp-3)}
 .produto-card-preco{margin:0;white-space:nowrap}
+/* Esqueleto do card: mesma foto, linha de texto e botão do card pronto. */
+.produto-card-esqueleto>*{background:var(--s1);animation:produto-pulso 1.2s ease-in-out infinite}
+.produto-card-esqueleto-texto{height:24px;margin-top:14px;border-radius:var(--sp-2)}
+.produto-card-esqueleto-botao{height:var(--alvo);margin-top:var(--sp-3);border-radius:var(--r-pill)}
+@keyframes produto-pulso{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.produto-card-esqueleto>*{animation:none}}
 .produto-card.esgotado .pimg{opacity:.55}
 .produto-card-adicionar{margin-top:var(--sp-3)}
+/* Celular: duas colunas, como nas lojas; nome e preço empilham porque não cabem lado a lado. */
+@media (max-width:560px){
+  .home-categorias{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+  .home-categoria{min-height:180px;gap:var(--sp-4);padding:var(--sp-4)}
+  .home-categoria-nome{font-size:17px}
+  .home-banner-objetos{aspect-ratio:4/3}
+  .home-banner-objetos .home-objeto-1{width:46%}
+  .produto-card .pmeta{flex-direction:column;gap:2px}
+  .produto-card-esqueleto-texto{height:48px}
+}
